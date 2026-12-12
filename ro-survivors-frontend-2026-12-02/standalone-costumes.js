@@ -329,6 +329,23 @@
     var time = ts / 1000;
     ctx.clearRect(0, 0, W, H);
     var lobby = inLobby();
+    // Battle terrain tint for sakura / Christmas stages.
+    var stageTheme = "";
+    try { stageTheme = localStorage.getItem("ro-stage-theme") || ""; } catch (e) {}
+    if (!lobby && stageTheme) {
+      ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,150,195,.34)" : "rgba(210,235,255,.42)";
+      ctx.fillRect(0, 0, W, H);
+      for (var bi = 0; bi < 70; bi++) {
+        var bx = (bi * 149 + time * (24 + bi % 5 * 8)) % (W + 40) - 20;
+        var by = (bi * 97 + time * (34 + bi % 4 * 11)) % (H + 30) - 15;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(time + bi);
+        ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,180,215,.95)" : "rgba(255,255,255,.95)";
+        ctx.beginPath(); ctx.ellipse(0, 0, stageTheme === "sakura" ? 7 : 3.5, stageTheme === "sakura" ? 4 : 3.5, 0.6, 0, 7); ctx.fill(); ctx.restore();
+      }
+      // Sakura trees / Christmas trees at screen edges in battle.
+      drawTree(44, 150, 0.9, time); drawTree(W - 44, 150, 0.9, time + 1);
+      drawTree(44, H - 150, 0.9, time + 2); drawTree(W - 44, H - 150, 0.9, time + 3);
+    }
     if (lobby) {
       drawGarland(time);
       // Trees + porings in bottom corners, clear of centre controls.
@@ -376,6 +393,14 @@
       if (kind) drawParticle(p, kind, dt);
     });
   }
+  document.addEventListener("click", function (ev) {
+    var txt = (ev.target && ev.target.textContent) || "";
+    try {
+      if (txt.indexOf("櫻花夢幻地圖") >= 0) localStorage.setItem("ro-stage-theme", "sakura");
+      else if (txt.indexOf("聖誕雪地地圖") >= 0) localStorage.setItem("ro-stage-theme", "xmas");
+      else if (txt.indexOf("普隆德拉原野") >= 0 || txt.indexOf("斐揚") >= 0) localStorage.removeItem("ro-stage-theme");
+    } catch (e) {}
+  }, true);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();
