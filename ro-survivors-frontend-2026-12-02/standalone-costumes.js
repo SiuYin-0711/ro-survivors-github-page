@@ -333,7 +333,7 @@
     var stageTheme = "";
     try { stageTheme = localStorage.getItem("ro-stage-theme") || ""; } catch (e) {}
     if (!lobby && stageTheme) {
-      ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,150,195,.34)" : "rgba(210,235,255,.42)";
+      ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,150,195,.20)" : "rgba(210,235,255,.30)";
       ctx.fillRect(0, 0, W, H);
       for (var bi = 0; bi < 70; bi++) {
         var bx = (bi * 149 + time * (24 + bi % 5 * 8)) % (W + 40) - 20;
@@ -342,9 +342,20 @@
         ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,180,215,.95)" : "rgba(255,255,255,.95)";
         ctx.beginPath(); ctx.ellipse(0, 0, stageTheme === "sakura" ? 7 : 3.5, stageTheme === "sakura" ? 4 : 3.5, 0.6, 0, 7); ctx.fill(); ctx.restore();
       }
-      // Sakura trees / Christmas trees at screen edges in battle.
-      drawTree(44, 150, 0.9, time); drawTree(W - 44, 150, 0.9, time + 1);
-      drawTree(44, H - 150, 0.9, time + 2); drawTree(W - 44, H - 150, 0.9, time + 3);
+      // Christmas trees only on Christmas stage; sakura gets pink canopies.
+      if (stageTheme === "xmas") {
+        drawTree(44, H - 150, 0.75, time + 2); drawTree(W - 44, H - 150, 0.75, time + 3);
+      } else {
+        [[44,H-150],[W-44,H-150]].forEach(function(pos){
+          ctx.save(); ctx.translate(pos[0],pos[1]);
+          ctx.fillStyle="#6b4226"; ctx.fillRect(-4,-28,8,42);
+          ctx.fillStyle="rgba(255,170,205,.95)";
+          [[0,-62,34],[-24,-42,26],[24,-42,26],[0,-34,30]].forEach(function(c){ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fill();});
+          ctx.fillStyle="rgba(255,220,235,.95)";
+          [[-14,-58,10],[16,-66,9],[4,-40,11]].forEach(function(c){ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fill();});
+          ctx.restore();
+        });
+      }
     }
     if (lobby) {
       drawGarland(time);
