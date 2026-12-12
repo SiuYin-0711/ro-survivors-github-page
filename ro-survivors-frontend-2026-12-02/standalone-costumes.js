@@ -1,4 +1,4 @@
-// Costume picker + particle effects + Prontera Christmas overlay.
+// Costume picker inside the Stylist NPC window + particle effects + Prontera Christmas overlay.
 // Original drawings only (canvas), inspired by the player's reference images.
 // Costume body/head sprite sheets live in assets/parts/costume-*.{json,png,pal.png}
 // and are applied by the loader patch in build/soul_linker-*.js, which reads
@@ -27,24 +27,20 @@
     return COSTUMES.filter(function (c) { return c.id === id; })[0];
   }
 
-  // ---------- DOM: button + panel ----------
-  var btn = document.createElement("button");
-  btn.id = "costume-btn"; btn.type = "button"; btn.textContent = "👗 造型";
-  btn.setAttribute("aria-label", "選擇時裝造型");
-  var panel = document.createElement("div");
-  panel.id = "costume-panel"; panel.className = "hidden";
-  panel.innerHTML =
-    '<div class="costume-card">' +
-    '<div class="costume-head"><b>時裝造型</b><button type="button" id="costume-close" aria-label="關閉">✕</button></div>' +
-    '<p class="costume-note">女性角色適用。揀完特效即時生效；角色外觀要重新進入大廳／戰鬥（或切換角色）先會換上。</p>' +
-    '<div class="costume-grid"></div></div>';
+  // ---------- DOM: costume section inside Stylist NPC window ----------
   var canvas = document.createElement("canvas");
   canvas.id = "costume-fx";
+  var section = document.createElement("div");
+  section.id = "costume-section";
+  section.innerHTML =
+    '<div class="costume-head"><b>時裝造型</b></div>' +
+    '<p class="costume-note">女性角色適用。揀完特效即時生效；角色外觀要重新進入大廳／戰鬥（或切換角色）先會換上。</p>' +
+    '<div class="costume-grid"></div>';
   function mount() {
     document.body.appendChild(canvas);
-    document.body.appendChild(btn);
-    document.body.appendChild(panel);
-    var grid = panel.querySelector(".costume-grid");
+    var host = document.querySelector("#stylist .form-col");
+    if (host) host.appendChild(section);
+    var grid = section.querySelector(".costume-grid");
     COSTUMES.forEach(function (c) {
       var item = document.createElement("button");
       item.type = "button"; item.className = "costume-item"; item.dataset.id = c.id;
@@ -61,17 +57,13 @@
       });
       grid.appendChild(item);
     });
-    btn.addEventListener("click", function () { panel.classList.toggle("hidden"); refreshSelection(); });
-    panel.querySelector("#costume-close").addEventListener("click", function () { panel.classList.add("hidden"); });
-    panel.addEventListener("click", function (e) { if (e.target === panel) panel.classList.add("hidden"); });
     refreshSelection(); resize(); requestAnimationFrame(frame);
   }
   function refreshSelection() {
     var id = current();
-    panel.querySelectorAll(".costume-item").forEach(function (el) {
+    section.querySelectorAll(".costume-item").forEach(function (el) {
       el.classList.toggle("on", el.dataset.id === id);
     });
-    btn.textContent = id === "none" ? "👗 造型" : "👗 " + costume().name;
   }
 
   // Original chibi preview: wings + dress + hair, colours per costume.
