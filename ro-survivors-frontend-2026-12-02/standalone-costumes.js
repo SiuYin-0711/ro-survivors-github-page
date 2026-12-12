@@ -14,7 +14,22 @@
     { id: "angel-gold", name: "金翼天使", wing: "#ffcd5a", wing2: "#fff0be", particle: "sparkle-gold", desc: "金色閃光" },
     { id: "angel-pink", name: "粉翼天使", wing: "#ff96be", wing2: "#ffd7e6", particle: "heart", desc: "愛心特效" },
     { id: "angel-white", name: "白翼天使", wing: "#f0f0fa", wing2: "#c8d2eb", particle: "feather", desc: "羽毛特效" },
-    { id: "xmas", name: "聖誕時裝", wing: "#ff788c", wing2: "#ffdce1", particle: "snow", desc: "雪花＋兔仔" }
+    { id: "xmas", name: "聖誕時裝", wing: "#ff788c", wing2: "#ffdce1", particle: "snow", desc: "雪花＋兔仔" },
+    { id: "broken-white", name: "白破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "broken-blue", name: "藍破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "broken-gold", name: "金破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "broken-green", name: "綠破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "broken-pink", name: "粉破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "broken-red", name: "紅破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-angel", name: "天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-butterfly", name: "蝴蝶翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-demon", name: "惡魔翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-fallen", name: "墮落翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-niflheim", name: "冥界翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-satan", name: "撒旦翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-shaman", name: "薩滿翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-vengeance", name: "復仇翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" },
+    { id: "wing-vindicated", name: "平反翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: "sparkle-gold", desc: "Camilla 翅膀" }
   ];
   function current() {
     try {
