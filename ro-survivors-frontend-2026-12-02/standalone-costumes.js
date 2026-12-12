@@ -386,7 +386,30 @@
       }
     }
     if (lobby) {
+      // Christmas Prontera: icy tint + snow ground so the whole lobby
+      // reads as a Christmas map, not just corner decorations.
+      ctx.fillStyle = "rgba(200,230,255,.22)"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath(); ctx.ellipse(W/2, H+30, W*0.75, 90, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.35)";
+      [[60,H-70,70],[W-60,H-70,70],[W/2,H-26,120]].forEach(function(e){ctx.beginPath();ctx.ellipse(e[0],e[1],e[2],22,0,0,7);ctx.fill();});
       drawGarland(time);
+      // Wreaths + gift boxes
+      [[70,120],[W-70,120]].forEach(function(pos){
+        ctx.save(); ctx.translate(pos[0],pos[1]);
+        ctx.strokeStyle="#2e7d46"; ctx.lineWidth=10;
+        ctx.beginPath(); ctx.arc(0,0,22,0,7); ctx.stroke();
+        ctx.fillStyle="#ff5a5a";
+        for(var wi=0;wi<8;wi++){var wa=wi/8*6.28;ctx.beginPath();ctx.arc(Math.cos(wa)*22,Math.sin(wa)*22,3.4,0,7);ctx.fill();}
+        ctx.fillStyle="#ffd76a"; ctx.beginPath(); ctx.arc(0,24,5,0,7); ctx.fill();
+        ctx.restore();
+      });
+      [[150,H-64,"#d62837"],[W-150,H-64,"#2e7d46"],[196,H-48,"#3a6fd8"]].forEach(function(g){
+        ctx.save(); ctx.translate(g[0],g[1]);
+        ctx.fillStyle=g[2]; ctx.fillRect(-16,-14,32,28);
+        ctx.fillStyle="#ffd76a"; ctx.fillRect(-3,-14,6,28); ctx.fillRect(-16,-3,32,6);
+        ctx.restore();
+      });
       // Trees + porings in bottom corners, clear of centre controls.
       drawTree(52, H - 118, 1.05, time);
       drawTree(W - 52, H - 118, 1.05, time + 1.3);
@@ -396,7 +419,7 @@
       // Snowfall (capped for mobile performance).
       while (snow.length < 70) snow.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, v: 22 + Math.random() * 38, ph: Math.random() * 6.28 });
       // sakura petals drifting in lobby
-      for (var pi = 0; pi < 36; pi++) {
+      for (var pi = 0; pi < 0; pi++) {
         var px = (pi * 137 + time * (18 + pi % 5 * 6)) % (W + 40) - 20;
         var py = (pi * 89 + time * (26 + pi % 4 * 9)) % (H + 30) - 15;
         ctx.save(); ctx.translate(px, py); ctx.rotate(time + pi);
@@ -447,3 +470,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 })();
+
