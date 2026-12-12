@@ -347,6 +347,19 @@
     // Battle terrain tint for sakura / Christmas stages.
     var stageTheme = "";
     try { stageTheme = localStorage.getItem("ro-stage-theme") || ""; } catch (e) {}
+    // The minimap label shows the real map id (xmas_field / sakura_field).
+    // Trust it over the click record, which can go stale when a stage is
+    // re-entered or the card tap lands on an image with no text.
+    if (!lobby && ts - (frame._themeCheck || 0) > 500) {
+      frame._themeCheck = ts;
+      var pageText = (document.body && document.body.innerText) || "";
+      var detected = pageText.indexOf("xmas_field") >= 0 ? "xmas"
+        : pageText.indexOf("sakura_field") >= 0 ? "sakura" : "";
+      if (detected && detected !== stageTheme) {
+        stageTheme = detected;
+        try { localStorage.setItem("ro-stage-theme", detected); } catch (e) {}
+      }
+    }
     if (!lobby && stageTheme) {
       ctx.fillStyle = stageTheme === "sakura" ? "rgba(255,150,195,.20)" : "rgba(210,235,255,.30)";
       ctx.fillRect(0, 0, W, H);
@@ -420,7 +433,11 @@
     });
   }
   document.addEventListener("click", function (ev) {
-    var txt = (ev.target && ev.target.textContent) || "";
+    var node = ev.target, txt = "";
+    for (var up = 0; node && up < 5; up++, node = node.parentElement) {
+      txt = node.textContent || "";
+      if (txt.indexOf("櫻花夢幻地圖") >= 0 || txt.indexOf("聖誕雪地地圖") >= 0) break;
+    }
     try {
       if (txt.indexOf("櫻花夢幻地圖") >= 0) localStorage.setItem("ro-stage-theme", "sakura");
       else if (txt.indexOf("聖誕雪地地圖") >= 0) localStorage.setItem("ro-stage-theme", "xmas");
