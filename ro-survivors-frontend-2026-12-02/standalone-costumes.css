@@ -11,3 +11,6 @@
 .costume-item b{font-size:14px;color:#5a4020}
 .costume-item small{font-size:11px;color:#97835f}
 .costume-item.on{border-color:#e8a13a;background:#fff3da;box-shadow:0 0 0 2px #ffd76a inset}
+.costume-item span{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.costume-item canvas{width:84px;height:84px;border-radius:10px}
+.costume-item img{width:96px;height:96px;object-fit:cover;border-radius:10px}
