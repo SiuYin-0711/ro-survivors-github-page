@@ -1,5 +1,5 @@
 /* Costume picker inside Stylist NPC window + FX overlay (standalone-costumes.js) */
-#costume-fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+#costume-fx{position:fixed;inset:0;pointer-events:none;z-index:3}
 #costume-section{margin-top:12px;border-top:1px solid #e6d3ac;padding-top:10px}
 #stylist .form-col{overflow-y:auto;max-height:62vh}
 .costume-head{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:#6b4a1f}

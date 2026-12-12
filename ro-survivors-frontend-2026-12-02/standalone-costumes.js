@@ -194,7 +194,14 @@
   window.addEventListener("resize", resize);
   function inLobby() {
     var el = document.getElementById("lobby-ui");
-    return !!el && !el.classList.contains("hidden");
+    if (!el || el.classList.contains("hidden")) return false;
+    // Hide effects while any panel/modal is open so they never cover the UI.
+    var panels = document.querySelectorAll(".panel:not(.hidden), .modal:not(.hidden), [class*=panel]:not(.hidden)");
+    for (var i = 0; i < panels.length; i++) {
+      var r = panels[i].getBoundingClientRect();
+      if (r.width > window.innerWidth * 0.6 && r.height > window.innerHeight * 0.4) return false;
+    }
+    return true;
   }
   function resetParticles() { particles = []; }
   function spawn() {
