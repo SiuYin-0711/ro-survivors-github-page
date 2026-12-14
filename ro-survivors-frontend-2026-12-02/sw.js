@@ -48,7 +48,12 @@ async function precache() {
 }
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(precache());
+  // fix11: take over immediately once precached. Waiting for the page to
+  // accept left phones on the old shell indefinitely (announcement fresh
+  // from network, game code stale). clients.claim() runs on activate;
+  // the page reloads itself on controllerchange when quiet (title), or
+  // prompts Recargar while playing.
+  e.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
