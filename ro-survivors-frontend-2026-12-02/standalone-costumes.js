@@ -187,6 +187,9 @@
       : ["body.json", "body.png", "body.pal.png"];
     files.forEach(function (suffix) {
       try { fetch(base + suffix, { priority: "low" }).catch(function () {}); } catch (e) {}
+      if (suffix.endsWith(".png") && !suffix.endsWith(".pal.png")) {
+        try { var im = new Image(); im.decoding = "async"; im.src = base + suffix; if (im.decode) im.decode().catch(function () {}); } catch (e) {}
+      }
     });
   }
   function place() {
@@ -247,6 +250,7 @@
       });
     }
     refreshSelection();
+    preloadCostume(byId(state().clothing)); preloadCostume(byId(state().wing));
     // No FX overlay loop: a full-screen canvas cleared every frame at
     // devicePixelRatio wasted GPU/memory on iPhone (stage crash risk).
     canvas.width = 0; canvas.height = 0; canvas.style.display = "none";
