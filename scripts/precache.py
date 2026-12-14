@@ -24,6 +24,9 @@ TOKENS = (SHELL_TOKEN, ASSETS_TOKEN, PRECACHE_TOKEN, RELEASE_TOKEN)
 
 # Top-level files that are not part of the game page's offline shell.
 NOT_SHELL = {"sw.js", "status.json"}
+# Stray unreferenced copy of an old main bundle (1.9MB) that was being
+# precached on every update; nothing imports it.
+NOT_SHELL_PATHS = {"build/更新紀錄檔案.js"}
 
 
 class TemplateError(ValueError):
@@ -40,7 +43,9 @@ def shell_paths(root):
         directory = root / folder
         if directory.is_dir():
             names.update(path.relative_to(root).as_posix() for path in directory.rglob("*")
-                         if path.is_file() and not path.name.startswith(".") and (suffixes is None or path.suffix in suffixes))
+                         if path.is_file() and not path.name.startswith(".")
+                         and path.relative_to(root).as_posix() not in NOT_SHELL_PATHS
+                         and (suffixes is None or path.suffix in suffixes))
     return sorted(names)
 
 

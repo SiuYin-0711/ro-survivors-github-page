@@ -27,8 +27,10 @@ async function report(force) {
 async function precache() {
   const cache = await caches.open(SHELL);
   await Promise.all(PRECACHE.map(async ([u]) => {
-    // cache: 'reload' para no meter en la caché nueva una copia vieja de la caché HTTP
-    const res = await fetch(new Request(u, { cache: 'reload' }));
+    // 'no-cache' revalidates with the server (ETag): unchanged shell
+    // files answer 304 from HTTP cache instead of re-downloading the
+    // whole 9MB shell after every update; changed files download fresh.
+    const res = await fetch(new Request(u, { cache: 'no-cache' }));
     if (!res.ok) throw new Error(u + ': ' + res.status);
     const body = res.clone().body;
     if (body) {
@@ -53,7 +55,16 @@ self.addEventListener('activate', (e) => {
   const keep = [SHELL, ASSETS, FONTS];
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('ro-') && !keep.includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => {
+        // Keep the previous assets cache too (asset files are reused
+        // stale-while-revalidate below); deleting it forced every map/
+        // costume asset to re-download after each update. Prune older.
+        const assetCaches = keys.filter((k) => k.startsWith('ro-assets-') && k !== ASSETS);
+        const keepAssets = assetCaches.slice(-1);
+        return Promise.all(keys
+          .filter((k) => k.startsWith('ro-') && !keep.includes(k) && !keepAssets.includes(k))
+          .map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim()),
   );
 });
@@ -71,6 +82,13 @@ async function warm(gen, urls) {
     if (gen !== warmGen) return;
     try {
       if (await cached(cache, u, { ignoreVary: true })) continue;
+      let already = false;
+      for (const name of await caches.keys()) {
+        if (!name.startsWith('ro-assets-') || name === ASSETS) continue;
+        const old = await openCache(name);
+        if (await cached(old, u, { ignoreVary: true })) { already = true; break; }
+      }
+      if (already) continue;
       const net = new URL(u);
       net.searchParams.set('v', ASSETS);
       const res = await fetch(net.href, { signal: abort.signal, priority: 'low' });
@@ -107,7 +125,29 @@ const store = (cache, req, res) => void cache?.put(req, res).catch(() => {});
 async function cacheFirst(req, cacheName, version) {
   const cache = await openCache(cacheName);
   const hit = await cached(cache, req, { ignoreVary: true });
-  if (hit) return hit;
+  if (hit) {
+    // Revalidate in background (ETag 304 when unchanged) so changed
+    // assets refresh without blocking play or re-downloading maps.
+    fetch(req, { cache: 'no-cache', priority: 'low' })
+      .then((res) => { if (res.ok && res.status === 200) store(cache, req, res); })
+      .catch(() => {});
+    return hit;
+  }
+  // Previous update's assets cache: reuse instantly, refresh in background.
+  try {
+    for (const name of await caches.keys()) {
+      if (!name.startsWith('ro-assets-') || name === cacheName) continue;
+      const old = await openCache(name);
+      const oldHit = await cached(old, req, { ignoreVary: true });
+      if (oldHit) {
+        store(cache, req, oldHit.clone());
+        fetch(req, { cache: 'no-cache', priority: 'low' })
+          .then((res) => { if (res.ok && res.status === 200) store(cache, req, res); })
+          .catch(() => {});
+        return oldHit;
+      }
+    }
+  } catch {}
   let net = req;
   if (version) {
     const u = new URL(req.url);

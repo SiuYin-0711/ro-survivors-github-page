@@ -169,8 +169,26 @@
     '<div class="costume-current" data-line="wing" aria-live="polite"></div></div>' +
     '<p class="costume-note">時裝同翅膀造型可以同時著，兩邊分開揀；' +
     '揀「無時裝」除低時裝，揀「無翅膀」除低翅膀。' +
-    '女性角色適用；角色外觀要重新進入大廳／戰鬥（或切換角色）先會換上。</p>';
+    '換衣服只換身體，髮型同髮色照舊；髮型第 84 格係芙莉蓮頭。' +
+    '女性角色適用；上面預覽即時顯示，入大廳／戰鬥亦會換上。</p>';
   var gridBuilt = false;
+  var preloaded = {};
+  function preloadCostume(c) {
+    if (!c || c.id === "none" || preloaded[c.id]) return;
+    preloaded[c.id] = true;
+    var base = "assets/parts/costume-" + c.id + "-";
+    // Body sheet for clothing/wings, head sheet for head-only items;
+    // fetch json + indexed png + palette into HTTP/SW cache.
+    var headItems = ["epic-inu-ears", "epic-neko-ears", "epic-inu-horns",
+      "epic-neko-horns", "fox-ears", "mononoke-mask", "bunny-hat",
+      "leopard-hat", "mouse-hat", "pig-hat", "imp-hat", "harlequin-hat"];
+    var files = headItems.indexOf(c.id) >= 0
+      ? ["head.json", "head.png", "head.pal.png"]
+      : ["body.json", "body.png", "body.pal.png"];
+    files.forEach(function (suffix) {
+      try { fetch(base + suffix, { priority: "low" }).catch(function () {}); } catch (e) {}
+    });
+  }
   function place() {
     var cloth = document.querySelector("#stylist #st-clothcolors");
     var clothField = cloth ? cloth.closest(".field") : null;
@@ -211,16 +229,27 @@
         }
         item.appendChild(cv);
         item.dataset.slot = c.cat === "wing" ? "wing" : "clothing";
+        // Preload the sheet on touch/hover so the top preview updates
+        // instantly on tap instead of waiting for fetch+decode.
+        item.addEventListener("pointerdown", function () { preloadCostume(c); });
+        item.addEventListener("mouseenter", function () { preloadCostume(c); });
         item.addEventListener("click", function () {
           var st = state();
           st[c.cat === "wing" ? "wing" : "clothing"] = c.id;
           save(st);
           refreshSelection(); resetParticles();
+          // Tell the stylist window to re-render its top preview now
+          // (main bundle listens for this; previously the preview only
+          // refreshed on hairstyle/cloth changes or reopening).
+          try { window.dispatchEvent(new CustomEvent("ro-costume-changed")); } catch (e) {}
         });
         grids[c.cat === "wing" ? "wing" : "clothing"].appendChild(item);
       });
     }
-    refreshSelection(); resize(); requestAnimationFrame(frame);
+    refreshSelection();
+    // No FX overlay loop: a full-screen canvas cleared every frame at
+    // devicePixelRatio wasted GPU/memory on iPhone (stage crash risk).
+    canvas.width = 0; canvas.height = 0; canvas.style.display = "none";
     // Re-anchor (never duplicate) if the stylist window re-renders, and
     // re-sync the selected thumbnail when it is reopened.
     var stylist = document.querySelector("#stylist");
@@ -385,10 +414,9 @@
   window.addEventListener("resize", resize);
   function resetParticles() { particles = []; }
   function frame(ts) {
-    requestAnimationFrame(frame);
     // No added overlay effects (no snow/garland/trees/glow/stars):
     // maps, characters, costumes and effects use original material only.
-    ctx.clearRect(0, 0, W, H);
+    // Intentionally no requestAnimationFrame loop (iOS memory/GPU).
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
