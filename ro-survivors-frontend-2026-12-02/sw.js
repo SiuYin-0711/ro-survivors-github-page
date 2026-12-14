@@ -48,7 +48,7 @@ async function precache() {
 }
 
 self.addEventListener('install', (e) => {
-  // fix12: take over immediately once precached. Waiting for the page to
+  // fix13: take over immediately once precached. Waiting for the page to
   // accept left phones on the old shell indefinitely (announcement fresh
   // from network, game code stale). clients.claim() runs on activate;
   // the page reloads itself on controllerchange when quiet (title), or
