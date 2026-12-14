@@ -5281,8 +5281,24 @@ Dr.kobold_axe=4091;Dr.kobold_mace=95092;Dr.kobold_hammer=95093;Dr.gef_dragon_fly
     try {
       // Dual clothing+wing slots (2026-12-14): ro-costume-v2 {clothing,wing},
       // legacy ro-costume-v1 single id migrated by category.
-      const wingIds = ["broken-white", "broken-blue", "broken-gold", "broken-green", "broken-pink", "broken-red", "wing-angel", "wing-butterfly", "wing-demon", "wing-fallen", "wing-niflheim", "wing-satan", "wing-shaman", "wing-vengeance", "wing-vindicated", "rainbow-wings", "epic-inu-wings", "epic-neko-wings", "dragon-wings-black", "dragon-wings-blue", "dragon-wings-red", "emerald-wings", "lord-angel-wings", "half-angel-wings", "half-demon-wings", "dark-claw-wings", "yinyang-wings"];
-      const clothIds = ["flame-scarf-bla", "flame-scarf-blue", "flame-scarf-green", "flame-scarf-pur", "epic-inu-ears", "epic-neko-ears", "epic-inu-horns", "epic-neko-horns", "fox-ears", "fox-tail", "mononoke-mask", "feather-ring", "rose-circle", "snowflake-ring", "butterfly-ring", "candy-ring", "music-ring", "bunny-hat", "leopard-hat", "mouse-hat", "pig-hat", "imp-hat", "harlequin-hat", "angel-balloon", "santa-scarf", "pink-scarf", "black-fox-tail", "demoniac-tail", "job-archbishop", "job-warlock", "job-sorcerer", "job-wanderer", "job-ranger", "job-rune-knight", "job-royal-guard", "job-guillotine-cross", "job-mechanic", "job-shadow-chaser", "job-sura", "job-star-emperor", "job-soul-reaper", "job-oboro", "job-royal-guard-griffon", "job-royal-guard-lion", "job-ranger-warg", "job-ranger-ostrich", "job-wanderer-ostrich", "job-mechanic-boar", "job-genetic-boar", "job-guillotine-cerberus", "job-shadow-cerberus", "job-archbishop-alpaca", "job-sura-alpaca", "job-warlock-fox", "job-sorcerer-fox", "job-rune-knight-dragon", "job-rune-knight-lion", "job-star-emperor-wolf", "job-soul-reaper-wolf", "job-oboro-frog"];
+      const wingIds = ["broken-white","broken-blue","broken-gold","broken-green","broken-pink","broken-red","wing-angel","wing-butterfly","wing-demon","wing-fallen","wing-niflheim","wing-satan","wing-shaman","wing-vengeance","wing-vindicated","rainbow-wings","epic-inu-wings","epic-neko-wings","dragon-wings-black","dragon-wings-blue","dragon-wings-red","emerald-wings","lord-angel-wings","half-angel-wings","half-demon-wings","dark-claw-wings","yinyang-wings"];
+      const clothIds = ["flame-scarf-bla","flame-scarf-blue","flame-scarf-green","flame-scarf-pur","epic-inu-ears","epic-neko-ears","epic-inu-horns","epic-neko-horns","fox-ears","fox-tail","mononoke-mask","feather-ring","rose-circle","snowflake-ring","butterfly-ring","candy-ring","music-ring","bunny-hat","leopard-hat","mouse-hat","pig-hat","imp-hat","harlequin-hat","angel-balloon","santa-scarf","pink-scarf","black-fox-tail","demoniac-tail","job-archbishop","job-warlock","job-sorcerer","job-wanderer","job-ranger","job-rune-knight","job-royal-guard","job-guillotine-cross","job-mechanic","job-shadow-chaser","job-sura","job-star-emperor","job-soul-reaper","job-oboro","job-royal-guard-griffon","job-royal-guard-lion","job-ranger-warg","job-ranger-ostrich","job-wanderer-ostrich","job-mechanic-boar","job-genetic-boar","job-guillotine-cerberus","job-shadow-cerberus","job-archbishop-alpaca","job-sura-alpaca","job-warlock-fox","job-sorcerer-fox","job-rune-knight-dragon","job-rune-knight-lion","job-star-emperor-wolf","job-soul-reaper-wolf","job-oboro-frog"];
+      const headItemIds = ["epic-inu-ears","epic-neko-ears","epic-inu-horns","epic-neko-horns","fox-ears","mononoke-mask","bunny-hat","leopard-hat","mouse-hat","pig-hat","imp-hat","harlequin-hat"];
+      // Strong but small sheet cache: C0 only WeakRefs decoded sheets, so
+      // switching costumes in the stylist re-fetched and re-decoded the
+      // 3460x1000 body canvas every time (preview blank/slow, iOS memory
+      // churn). Keep the last few costume sheets decoded; evict oldest.
+      const sheetCache = globalThis.__roCostumeSheetCache ??= new Map();
+      const loadSheet = path => {
+        let p = sheetCache.get(path);
+        if (!p) {
+          p = C0(path, 0);
+          sheetCache.set(path, p);
+          p.catch(() => sheetCache.delete(path));
+          while (sheetCache.size > 8) sheetCache.delete(sheetCache.keys().next().value);
+        } else { sheetCache.delete(path); sheetCache.set(path, p); }
+        return p;
+      };
       let clothing = "none", wing = "none";
       const v2raw = localStorage.getItem("ro-costume-v2");
       if (v2raw) {
@@ -5312,8 +5328,8 @@ Dr.kobold_axe=4091;Dr.kobold_mace=95092;Dr.kobold_hammer=95093;Dr.gef_dragon_fly
             // body canvas reproduces the wing art pixel-for-pixel, in the
             // identical frames/actions/anchors as the body (movement sync).
             const [wingBody, cleanBody] = await Promise.all([
-              C0(`parts/costume-${wing}-body.json`, 0),
-              C0("parts/costume-fox-ears-body.json", 0)]);
+              loadSheet(`parts/costume-${wing}-body.json`),
+              loadSheet("parts/costume-fox-ears-body.json")]);
             const c = document.createElement("canvas");
             c.width = wingBody.canvas.width; c.height = wingBody.canvas.height;
             const ctx = c.getContext("2d", { willReadFrequently: true });
@@ -5335,17 +5351,50 @@ Dr.kobold_axe=4091;Dr.kobold_mace=95092;Dr.kobold_hammer=95093;Dr.gef_dragon_fly
           hideShield: bodyJob.endsWith("_peco"), cart: cartSheet, falcon: falconSheet,
           weaponType: weapon ? af(weapon) : undefined,
           costumeSkin: clothing, wingSkin: wing };
+        // Clothing changes ONLY the body (2026-12-14 fix): the native
+        // head (chosen hairstyle + hair colour, incl. hairstyle 84 =
+        // Frieren head) and equipped headgear stay. Previously the
+        // costume head sheet (clean-base Frieren/cat head) was forced.
+        if (look.hair === 84) __roHeadDetail(head);
+        if (clothing !== "none" && headItemIds.includes(clothing)) {
+          // Head-only item: extract item layer (item head canvas minus
+          // clean-base head alpha, same frames/anchors) and wear it as
+          // headgear over the native head; native body/clothing stays.
+          const itemCache = globalThis.__roHeadItemCache ??= new Map();
+          let itemSheet = itemCache.get(clothing);
+          if (!itemSheet) {
+            const [itemHead, cleanHead] = await Promise.all([
+              loadSheet(`parts/costume-${clothing}-head.json`),
+              loadSheet("parts/costume-job-archbishop-head.json")]);
+            const c = document.createElement("canvas");
+            c.width = itemHead.canvas.width; c.height = itemHead.canvas.height;
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(itemHead.canvas, 0, 0);
+            const img = ctx.getImageData(0, 0, c.width, c.height);
+            const bimg = cleanHead.canvas.getContext("2d", { willReadFrequently: true })
+              .getImageData(0, 0, c.width, c.height);
+            for (let i = 3; i < img.data.length; i += 4) {
+              if (bimg.data[i] > 0) img.data[i] = 0;
+            }
+            ctx.putImageData(img, 0, 0);
+            itemSheet = new tV(c, {
+              frames: itemHead.frames.map(f => [f.x, f.y, f.w, f.h, f.ox, f.oy]),
+              actions: itemHead.actions });
+            itemCache.set(clothing, itemSheet);
+            while (itemCache.size > 4) itemCache.delete(itemCache.keys().next().value);
+          }
+          return { body, head,
+                   headgear: [itemSheet, ...headgear.filter(Boolean)], ...common };
+        }
         if (clothing !== "none") {
-          const [costumeBody, costumeHead] = await Promise.all([
-            C0(`parts/costume-${clothing}-body.json`, 0),
-            C0(`parts/costume-${clothing}-head.json`, 0)]);
-          __roHeadDetail(costumeHead);
-          return { body: costumeBody, head: costumeHead, headgear: [], ...common };
+          const costumeBody = await loadSheet(`parts/costume-${clothing}-body.json`);
+          return { body: costumeBody, head,
+                   headgear: headgear.filter(Boolean), ...common };
         }
         if (baseJob === "mage") {
           const [frierenBody, frierenHead] = await Promise.all([
-            C0("parts/frieren-native-body.json", 0),
-            C0("parts/frieren-native-head.json", 0)]);
+            loadSheet("parts/frieren-native-body.json"),
+            loadSheet("parts/frieren-native-head.json")]);
           __roHeadDetail(frierenHead);
           return { body: frierenBody, head: frierenHead, headgear: [],
                    frierenSkin: true, ...common };
@@ -5431,7 +5480,7 @@ function __roWingFlapTexture(sheet,frameIdx,phase,amp,dir){
             [1,0,0,0,1,0],[1,0,0,0,1,0],[1,0,0,0,1,0],[1,0,0,0,1,0]]; // v8 TRUE direction frames: no reshaping, subtle flap only
   dir=((dir%8)+8)%8;
   const f=sheet.frames[frameIdx];if(!f)return sheet.textures[frameIdx];
-  const steps=32,step=((Math.round(phase/(Math.PI*2)*steps)%steps)+steps)%steps;
+  const steps=16,step=((Math.round(phase/(Math.PI*2)*steps)%steps)+steps)%steps;
   const ampB=Math.round(amp*2)/2;
   if(ampB<=0&&dir===0)return sheet.textures[frameIdx];
   sheet._flapCache??=new Map();sheet._flapSrc??=new Map();
@@ -5458,7 +5507,7 @@ function __roWingFlapTexture(sheet,frameIdx,phase,amp,dir){
       if(u<.28)k*=.86+.5*u;
       if(y-f.oy>18)k*=.93;
       out[i*4]=d[i*4]*k;out[i*4+1]=d[i*4+1]*k;out[i*4+2]=d[i*4+2]*k}
-    src=new ImageData(out,W0,H0);sheet._flapSrc.set(frameIdx,src)}
+    src=new ImageData(out,W0,H0);if(sheet._flapSrc.size>24)sheet._flapSrc.clear();sheet._flapSrc.set(frameIdx,src)}
   const pad=16,W=f.w+pad*2,H=f.h+pad*2,ph=step/steps*Math.PI*2;
   const out=new ImageData(W,H),sd=src.data,od=out.data;
   const[spread,sweep,lift,farDark,vScale,curve]=DP[dir];
@@ -5521,7 +5570,7 @@ function __roWingFlapTexture(sheet,frameIdx,phase,amp,dir){
   const base=Ra.from(c,!0);base.source.scaleMode="nearest";
   const tex=new Ra({source:base.source,frame:new co(0,0,W,H),
     defaultAnchor:{x:(f.ox+pad)/W,y:(f.oy+pad)/H}});
-  if(sheet._flapCache.size>900)sheet._flapCache.clear();
+  if(sheet._flapCache.size>160)sheet._flapCache.clear();
   sheet._flapCache.set(key,tex);return tex}
 
 function __roWingRootTexture(sheet,frameIdx,phase,amp,dir){
@@ -5532,7 +5581,7 @@ function __roWingRootTexture(sheet,frameIdx,phase,amp,dir){
   // top, wing planes stay behind the shoulder silhouette. Depth reads
   // as wings emerging from behind the back, not floating in front.
   const f=sheet.frames[frameIdx];if(!f)return sheet.textures[frameIdx];
-  const steps=32,step=((Math.round(phase/(Math.PI*2)*steps)%steps)+steps)%steps;
+  const steps=16,step=((Math.round(phase/(Math.PI*2)*steps)%steps)+steps)%steps;
   sheet._flapCache??=new Map();
   const key="root|"+frameIdx+"|"+dir+"|"+step+"|"+Math.round(amp*2)/2;
   const hit=sheet._flapCache.get(key);if(hit)return hit;
@@ -5568,7 +5617,7 @@ function __roWingRootTexture(sheet,frameIdx,phase,amp,dir){
   const baseTex=Ra.from(c,!0);baseTex.source.scaleMode="nearest";
   const tex=new Ra({source:baseTex.source,frame:new co(0,0,W,H),
     defaultAnchor:{x:36/W,y:72/H}});
-  if(sheet._flapCache.size>900)sheet._flapCache.clear();
+  if(sheet._flapCache.size>160)sheet._flapCache.clear();
   sheet._flapCache.set(key,tex);return tex}
 // __RO_WING_FLAP_END__
 class pV extends fe{constructor(a){super();_(this,"sheets");_(this,"sprites",new Map);_(this,"actionName","idle");_(this,"dir",0);_(this,"headDir",0);_(this,"time",0);_(this,"loop",!0);_(this,"speed",1);_(this,"finished",!1);_(this,"cartAhead",!1);this.sheets=a;for(const o of hV){const s=new Pt;s.visible=!1,this.sprites.set(o,s),this.addChild(s)}this.refresh()}setSheets(a){this.sheets=a,this.refresh()}play(a,o=!0,s=!1){if(a===this.actionName&&!s){this.loop=o;return}this.actionName=a,this.loop=o,this.time=0,this.finished=!1,this.refresh()}get duration(){const a=Pd(this.sheets,this.actionName,this.dir,0,this.headDir);return a.count*a.delay}update(a){const dt=a*this.speed;this.time+=dt,this.falconTime=(this.falconTime??0)+dt;if(this.sheets.wing){const prof=__roWingProfile(this.sheets.wingSkin),act=this.actionName;let amp=6.5,period=1000;if(act==="walk"){amp=this.cartAhead?11:9;period=this.cartAhead?550:800}else if(act==="attack"||act==="attack2"||act==="attack3"||act==="pickup"){amp=10;period=650}else if(act==="cast"){amp=5;period=1100}else if(act==="hurt"){amp=3.2;period=900}else if(act==="dead"||act==="freeze"||act==="freeze2"){amp=0;period=1600}amp*=prof.amp;this.wingPhase=(this.wingPhase??0)+dt*(Math.PI*2)/(period/prof.freq);const cur=this.wingAmp??amp;this.wingAmp=cur+(amp-cur)*Math.min(1,Math.abs(dt)/170)}this.refresh()}refresh(){const a=Pd(this.sheets,this.actionName,this.dir,0,this.headDir);let o=Math.floor(this.time/a.delay);o>=a.count&&(this.loop?o%=a.count:(o=a.count-1,this.finished=!0));const{layers:s}=Pd(this.sheets,this.actionName,this.dir,o,this.headDir,this.cartAhead);for(const n of this.sprites.values())n.visible=!1;for(const n of s){const r=this.sprites.get(n.role);let i=n.sheet.textures[n.frame];if(n.role==="wingBack"&&i)i=__roWingFlapTexture(n.sheet,n.frame,this.wingPhase??0,this.wingAmp??6.5,n.dir??0);if(n.role==="wingRoot"&&i)i=__roWingRootTexture(n.sheet,n.frame,this.wingPhase??0,this.wingAmp??6.5,n.dir??0);if(i){if(r.texture!==i){r.texture=i;r.anchor.copyFrom(i.defaultAnchor)}r.position.set(n.x,n.y);if(n.role==="wingBack"||n.role==="wingRoot")r.position.y-=Math.round((this.wingAmp??0)*.14*Math.sin((this.wingPhase??0)-.4));if(n.role.startsWith("hg"))r.position.y-=Math.round(1.5*Math.sin((this.wingPhase??0)-.2));r.visible=!0}}falconPerch$(this),falconAway$(this)&&(this.sprites.get("falconBack").visible=!1,this.sprites.get("falconFront").visible=!1)}}let kd=2654435769,ii=608135816,Bn=3084996962,il=1;function lJ(t){kd=2654435769,ii=608135816,Bn=3084996962^t>>>0,il=1;for(let e=0;e<15;e++)Ha()}function Ha(){kd>>>=0,ii>>>=0,Bn>>>=0,il>>>=0;const t=kd+ii|0;kd=ii^ii>>>9,ii=Bn+(Bn<<3)|0,Bn=Bn<<21|Bn>>>11,il=il+1|0;const e=t+il|0;return Bn=Bn+e|0,(e>>>0)/4294967296}function RP(){return[kd>>>0,ii>>>0,Bn>>>0,il>>>0]}function fV(t){[kd,ii,Bn,il]=t}function dJ(){return Math.floor(Math.random()*4294967296)}function js(){return Math.random()}const gV=.6366197723675814,vV=1.5707963267341256,bV=6077100506303966e-26,yV=20222662487111665e-37,_V=-.16666666666666632,xV=.00833333333332249,SV=-.0001984126982985795,wV=27557313707070068e-22,MV=-25050760253406863e-24,CV=158969099521155e-24,AV=.0416666666666666,EV=-.001388888888887411,PV=2480158728947673e-20,kV=-27557314351390663e-23,TV=2087572321298175e-24,zV=-11359647557788195e-27;function vu(t){const e=t*t,a=e*t,o=xV+e*(SV+e*(wV+e*(MV+e*CV)));return t+a*(_V+e*o)}function bu(t){const e=t*t,a=e*(AV+e*(EV+e*(PV+e*(kV+e*(TV+e*zV))))),o=.5*e,s=1-o;return s+(1-s-o+e*a)}function qP(t){const e=Math.round(t*gV),a=t-e*vV-e*bV-e*yV;return[e,a]}function ft(t){if(!Number.isFinite(t))return NaN;if(t>-.7853981633974483&&t<.7853981633974483)return vu(t);const[e,a]=qP(t);switch(e&3){case 0:return vu(a);case 1:return bu(a);case 2:return-vu(a);default:return-bu(a)}}function Nt(t){if(!Number.isFinite(t))return NaN;if(t>-.7853981633974483&&t<.7853981633974483)return bu(t);const[e,a]=qP(t);switch(e&3){case 0:return bu(a);case 1:return-vu(a);case 2:return-bu(a);default:return vu(a)}}const RV=[.4636476090008061,.7853981633974483,.982793723247329,1.5707963267948966],qV=[22698777452961687e-33,3061616997868383e-32,13903311031230998e-33,6123233995736766e-32],qn=[.3333333333333293,-.19999999999876483,.14285714272503466,-.11111110405462356,.09090887133436507,-.0769187620504483,.06661073137387531,-.058335701337905735,.049768779946159324,-.036531572744216916,.016285820115365782];function $b(t){if(Number.isNaN(t))return NaN;const e=t<0;let a=e?-t:t;if(a>=7378697629483821e4)return e?-1.5707963267948966:1.5707963267948966;let o;if(a<.4375){if(a<7450580596923828e-24)return t;o=-1}else a<1.1875?a<.6875?(o=0,a=(2*a-1)/(2+a)):(o=1,a=(a-1)/(a+1)):a<2.4375?(o=2,a=(a-1.5)/(1+1.5*a)):(o=3,a=-1/a);const s=a*a,n=s*s,r=s*(qn[0]+n*(qn[2]+n*(qn[4]+n*(qn[6]+n*(qn[8]+n*qn[10]))))),i=n*(qn[1]+n*(qn[3]+n*(qn[5]+n*(qn[7]+n*qn[9]))));if(o<0)return t-t*(r+i);const l=RV[o]-(a*(r+i)-qV[o]-a);return e?-l:l}const Ph=3.141592653589793,LV=12246467991473532e-32;function Uo(t,e){if(Number.isNaN(e)||Number.isNaN(t))return NaN;if(e===0)return t>0?Ph/2:t<0?-Ph/2:0;if(t===0)return e>0?0:Ph;const a=$b(Math.abs(t/e));if(e>0)return t<0?-a:a;const o=Ph-(a-LV);return t<0?-o:o}const ll=new DataView(new ArrayBuffer(8));function DV(t,e){for(;e>1023;)t*=898846567431158e293,e-=1023;for(;e<-1022;)t*=22250738585072014e-324,e+=1022;return ll.setUint32(0,e+1023<<20),ll.setUint32(4,0),t*ll.getFloat64(0)}const LP=.6931471803691238,DP=19082149292705877e-26,FV=1.4426950408889634,BV=.16666666666666602,jV=-.0027777777777015593,IV=6613756321437934e-20,HV=-16533902205465252e-22,NV=41381367970572385e-24;function GV(t){if(Number.isNaN(t))return NaN;if(t>709.782712893384)return 1/0;if(t<-745.1332191019411)return 0;if(t>-3725290298461914e-24&&t<3725290298461914e-24)return 1+t;const e=Math.round(t*FV),a=t-e*LP,o=e*DP,s=a-o,n=s*s,r=s-n*(BV+n*(jV+n*(IV+n*(HV+n*NV)))),i=1-(o-s*r/(2-r)-a);return e===0?i:DV(i,e)}const OV=.6666666666666735,VV=.3999999999940942,UV=.2857142874366239,WV=.22222198432149784,KV=.1818357216161805,$V=.15313837699209373,YV=.14798198605116586;function XV(t){if(Number.isNaN(t)||t<0)return NaN;if(t===0)return-1/0;if(t===1/0)return 1/0;let e=0;t<22250738585072014e-324&&(t*=0x40000000000000,e-=54),ll.setFloat64(0,t);let a=ll.getUint32(0);e+=(a>>>20)-1023,a&=1048575;const o=a+614244&1048576;ll.setUint32(0,a|o^1072693248),e+=o>>>20;const s=ll.getFloat64(0)-1,n=s/(2+s),r=n*n,i=r*r,l=i*(VV+i*(WV+i*$V)),c=r*(OV+i*(UV+i*(KV+i*YV)))+l,u=.5*s*s;return e*LP-(u-(n*(u+c)+e*DP)-s)}function Yn(t,e){if(e===0)return 1;if(Number.isInteger(e)&&Math.abs(e)<=1024){let a=Math.abs(e),o=t,s=1;for(;a>0;)a&1&&(s*=o),o*=o,a>>>=1;return e<0?1/s:s}return t>0?GV(e*XV(t)):t===0?e>0?0:1/0:NaN}function Ya(t,e){return Math.sqrt(t*t+e*e)}const yu=700/lO,JV=450,E0=700,gw=2600,vw=320;function wr(t,e){const a=t.duration;t.speed=a>0?a/e:1}class cJ{constructor(e,a){_(this,"view",new fe);_(this,"sprite");_(this,"shadow");_(this,"x",0);_(this,"y",0);_(this,"facingX",0);_(this,"facingY",1);_(this,"moving",!1);_(this,"castLock",0);_(this,"hurtFlash",0);_(this,"dead",!1);_(this,"sitting",!1);_(this,"def");_(this,"idleAction");_(this,"castAction");_(this,"attackAction");_(this,"rushLeft",0);this.def=e,this.shadow=Er(new Qe().ellipse(0,0,16,6).fill({color:0,alpha:.35}),"shadow",0,.4),this.sprite=new pV(a);const o=!!(a.weapon||a.shield);this.idleAction=o?"ready":"idle",this.castAction=(e.castAction==="attack"||e.castAction==="attack2")&&a.weapon?pw(a):e.castAction,this.attackAction=pw(a),this.view.addChild(this.shadow,this.sprite)}cast(){this.pose(this.castAction)}rush(e){this.dead||(this.sprite.play("walk",!0,!0),wr(this.sprite,yu*.35),this.sprite.cartAhead=!0,this.castLock=e,this.rushLeft=e)}attack(){this.pose(this.attackAction)}pose(e){this.dead||(this.sprite.play(e,!1,!0),wr(this.sprite,350),this.castLock=350)}update(e,a,o){const s=e*1e3;if(this.dead){this.sprite.update(s);return}this.moving=a!==0||o!==0,this.moving&&(this.sitting=!1,this.facingX=a,this.facingY=o),this.sprite.dir=yl(this.facingX,this.facingY),this.rushLeft>0&&(this.rushLeft-=s,this.rushLeft<=0&&(this.sprite.cartAhead=!1)),this.castLock>0?this.castLock-=s:this.moving?this.sprite.actionName!=="walk"&&(this.sprite.play("walk"),wr(this.sprite,yu*.85)):this.sprite.actionName!==(this.sitting?"sit":this.idleAction)&&(this.sprite.play(this.sitting?"sit":this.idleAction),this.sprite.speed=1),this.sprite.update(s),this.hurtFlash>0&&(this.hurtFlash-=s,this.sprite.tint=this.hurtFlash>0?16744576:16777215),this.view.position.set(this.x,this.y),this.view.zIndex=this.y}die(){this.dead=!0,this.sprite.play("dead",!1,!0),this.sprite.tint=16777215}revive(){this.dead=!1,this.castLock=0,this.sprite.play(this.idleAction),this.sprite.speed=1}}const uJ=1.5;function createBiolabWisps() { return new Go(Ma.sheet(BIOLAB_AURA), "a0"); }
