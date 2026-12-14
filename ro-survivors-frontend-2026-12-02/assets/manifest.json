@@ -3395,6 +3395,10 @@
         "83": {
           "json": "parts/head_83_f.json",
           "palettes": 1
+        },
+        "84": {
+          "json": "parts/head_84_f.json",
+          "palettes": 1
         }
       }
     },
@@ -13577,6 +13581,19 @@
         "Weight: 1"
       ]
     },
+    "4113": {
+      "name": "Marionette Card",
+      "image": "cards/4113.png",
+      "description": [
+        "Flee +3%.",
+        "Dodging creates a clone with 100% of your max HP for 2 seconds. Cooldown: 8 seconds.",
+        "Only one clone can exist at a time, including the Ninja's Mirror Image.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Garment",
+        "Weight: 1"
+      ]
+    },
     "4114": {
       "name": "Argiope Card",
       "image": "cards/4114.png",
@@ -13635,6 +13652,18 @@
         "Weight: 1"
       ]
     },
+    "4122": {
+      "name": "Deviruchi Card",
+      "image": "cards/4122.png",
+      "description": [
+        "STR +1.",
+        "Reduces the duration of enemy silence by 50%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Headgear",
+        "Weight: 1"
+      ]
+    },
     "4123": {
       "name": "Eddga Card",
       "image": "cards/4123.png",
@@ -13655,6 +13684,18 @@
         "_______________________",
         "Type: Card",
         "Compound on: Weapon",
+        "Weight: 1"
+      ]
+    },
+    "4127": {
+      "name": "Nightmare Card",
+      "image": "cards/4127.png",
+      "description": [
+        "AGI +1.",
+        "Reduces the duration of enemy slows by 50%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Headgear",
         "Weight: 1"
       ]
     },
@@ -13720,6 +13761,17 @@
       "image": "cards/4140.png",
       "description": [
         "Deal 25% more physical damage to bosses.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Weapon",
+        "Weight: 1"
+      ]
+    },
+    "4142": {
+      "name": "Doppelganger Card",
+      "image": "cards/4142.png",
+      "description": [
+        "Basic attack speed +15%.",
         "_______________________",
         "Type: Card",
         "Compound on: Weapon",
@@ -13809,6 +13861,18 @@
         "_______________________",
         "Type: Card",
         "Compound on: Garment",
+        "Weight: 1"
+      ]
+    },
+    "4166": {
+      "name": "Nightmare Terror Card",
+      "image": "cards/4166.png",
+      "description": [
+        "6% chance when taking damage to curse the attacker, increasing damage taken by 25% for 4 seconds.",
+        "Movement speed -50% for 4 seconds (2 seconds for bosses). The damage increase does not stack with Napalm Vulcan.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Armor",
         "Weight: 1"
       ]
     },
@@ -13971,6 +14035,19 @@
         "When equipped by Archer classes:",
         "Random chance to inflict Coma status on Brute monster when dealing physical damage.",
         "Increases experience gained from defeating Brute race monsters by 5%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Shoes",
+        "Weight: 1"
+      ]
+    },
+    "4204": {
+      "name": "Mini Demon Card",
+      "image": "cards/4204.png",
+      "description": [
+        "Base and Job EXP from all monster kills +20%.",
+        "Damage taken +10%.",
+        "Does not affect in-run EXP gems.",
         "_______________________",
         "Type: Card",
         "Compound on: Shoes",
@@ -14386,79 +14463,6 @@
         "_______________________",
         "Type: Card",
         "Compound on: Shoes",
-        "Weight: 1"
-      ]
-    },
-    "4113": {
-      "name": "Marionette Card",
-      "image": "cards/4113.png",
-      "description": [
-        "Flee +3%.",
-        "Dodging creates a clone with 100% of your max HP for 2 seconds. Cooldown: 8 seconds.",
-        "Only one clone can exist at a time, including the Ninja's Mirror Image.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Garment",
-        "Weight: 1"
-      ]
-    },
-    "4122": {
-      "name": "Deviruchi Card",
-      "image": "cards/4122.png",
-      "description": [
-        "STR +1.",
-        "Reduces the duration of enemy silence by 50%.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Headgear",
-        "Weight: 1"
-      ]
-    },
-    "4127": {
-      "name": "Nightmare Card",
-      "image": "cards/4127.png",
-      "description": [
-        "AGI +1.",
-        "Reduces the duration of enemy slows by 50%.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Headgear",
-        "Weight: 1"
-      ]
-    },
-    "4166": {
-      "name": "Nightmare Terror Card",
-      "image": "cards/4166.png",
-      "description": [
-        "6% chance when taking damage to curse the attacker, increasing damage taken by 25% for 4 seconds.",
-        "Movement speed -50% for 4 seconds (2 seconds for bosses). The damage increase does not stack with Napalm Vulcan.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Armor",
-        "Weight: 1"
-      ]
-    },
-    "4204": {
-      "name": "Mini Demon Card",
-      "image": "cards/4204.png",
-      "description": [
-        "Base and Job EXP from all monster kills +20%.",
-        "Damage taken +10%.",
-        "Does not affect in-run EXP gems.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Shoes",
-        "Weight: 1"
-      ]
-    },
-    "4142": {
-      "name": "Doppelganger Card",
-      "image": "cards/4142.png",
-      "description": [
-        "Basic attack speed +15%.",
-        "_______________________",
-        "Type: Card",
-        "Compound on: Weapon",
         "Weight: 1"
       ]
     }
