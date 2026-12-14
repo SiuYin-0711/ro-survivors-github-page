@@ -4,153 +4,262 @@
 // and are applied by the loader patch in build/soul_linker-*.js, which reads
 // localStorage key "ro-costume-v1". Female characters only; "none" keeps the
 // original appearance (including the Frieren female-mage skin).
+//
+// Two picker sections (時裝 grid, then 翅膀造型 grid below it), INDEPENDENT
+// dual slots: clothing and wings can be worn at the same time. State is
+// localStorage "ro-costume-v2" = {"clothing":id,"wing":id}; the loader
+// patch in build/soul_linker-*.js renders the wing as its own layer
+// (parts/costume-<wing>-wingonly.json, extracted from the baked body sheet,
+// same frames/actions/anchors as the body so it follows movement exactly)
+// behind the clothing body+head pair. Legacy single id in "ro-costume-v1"
+// is migrated (wing id -> wing slot, clothing/headgear id -> clothing slot)
+// and kept in sync as the primary id for older builds.
+// Categories: cat "wing" -> 翅膀造型 grid; "none"/"clothing"/"other"
+// (headgear, scarves, tails, rings, mounts are "clothing"/"other") -> 時裝 grid.
 (function () {
   "use strict";
   var KEY = "ro-costume-v1";
+  var KEY2 = "ro-costume-v2";
   var COSTUMES = [
-    { id: "none", name: "無時裝（原外觀）", wing: "#cccccc", wing2: "#eeeeee", particle: null, desc: "保留原本外觀／芙莉蓮" },
-    { id: "broken-white", name: "白破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "broken-blue", name: "藍破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "broken-gold", name: "金破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "broken-green", name: "綠破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "broken-pink", name: "粉破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "broken-red", name: "紅破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-angel", name: "天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-butterfly", name: "蝴蝶翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-demon", name: "惡魔翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-fallen", name: "墮落翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-niflheim", name: "冥界翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-satan", name: "撒旦翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-shaman", name: "薩滿翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-vengeance", name: "復仇翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "wing-vindicated", name: "平反翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Camilla 翅膀" },
-    { id: "rainbow-wings", name: "彩虹翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "iraciz 頭飾" },
-    { id: "flame-scarf-bla", name: "黑火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "iraciz 圍巾" },
-    { id: "flame-scarf-blue", name: "藍火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "iraciz 圍巾" },
-    { id: "flame-scarf-green", name: "綠火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "iraciz 圍巾" },
-    { id: "flame-scarf-pur", name: "紫火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "iraciz 圍巾" },
-    { id: "epic-inu-ears", name: "Epic 犬耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "epic-neko-ears", name: "Epic 貓耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "epic-inu-horns", name: "Epic 犬角", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "epic-neko-horns", name: "Epic 貓角", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "epic-inu-wings", name: "Epic 犬翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "epic-neko-wings", name: "Epic 貓翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Thanatos Memory" },
-    { id: "fox-ears", name: "狐耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Unmei" },
-    { id: "fox-tail", name: "狐尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Unmei" },
-    { id: "mononoke-mask", name: "幽靈公主面具", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Taeko" },
-    { id: "dragon-wings-black", name: "黑龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "dragon-wings-blue", name: "藍龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "dragon-wings-red", name: "紅龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "emerald-wings", name: "翡翠翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "lord-angel-wings", name: "大天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "half-angel-wings", name: "半天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "half-demon-wings", name: "半惡魔翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "dark-claw-wings", name: "暗爪翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "yinyang-wings", name: "陰陽翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "feather-ring", name: "羽毛光環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "rose-circle", name: "玫瑰花環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "snowflake-ring", name: "雪花環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "butterfly-ring", name: "蝴蝶環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "candy-ring", name: "糖果環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "music-ring", name: "音樂環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "bunny-hat", name: "兔仔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "leopard-hat", name: "豹紋帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "mouse-hat", name: "老鼠帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "pig-hat", name: "豬仔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "imp-hat", name: "小惡魔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "harlequin-hat", name: "小丑帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "angel-balloon", name: "天使氣球", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "santa-scarf", name: "聖誕圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "pink-scarf", name: "粉紅圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "black-fox-tail", name: "黑狐尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "demoniac-tail", name: "惡魔尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "EL Dragon 合集" },
-    { id: "job-archbishop", name: "大主教衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-warlock", name: "咒術士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-sorcerer", name: "元素使衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-wanderer", name: "漫遊者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-ranger", name: "遊俠衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-rune-knight", name: "盧恩騎士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-royal-guard", name: "皇家衛士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-guillotine-cross", name: "十字切割者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-mechanic", name: "機械工匠衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-shadow-chaser", name: "魅影追蹤者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-sura", name: "修羅衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-star-emperor", name: "星帝衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-soul-reaper", name: "靈魂掠奪者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-oboro", name: "朧衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-royal-guard-griffon", name: "皇家衛士獅鷲坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-royal-guard-lion", name: "皇家衛士獅子坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-ranger-warg", name: "遊俠座狼坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-ranger-ostrich", name: "遊俠鴕鳥坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-wanderer-ostrich", name: "漫遊者鴕鳥坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-mechanic-boar", name: "機械工匠野豬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-genetic-boar", name: "基因學者野豬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-guillotine-cerberus", name: "十字切割者地獄犬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-shadow-cerberus", name: "魅影追蹤者地獄犬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-archbishop-alpaca", name: "大主教羊駝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-sura-alpaca", name: "修羅羊駝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-warlock-fox", name: "咒術士狐狸坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-sorcerer-fox", name: "元素使狐狸坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-rune-knight-dragon", name: "盧恩騎士飛龍坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-rune-knight-lion", name: "盧恩騎士獅子坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-star-emperor-wolf", name: "星帝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-soul-reaper-wolf", name: "靈魂掠奪者坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" },
-    { id: "job-oboro-frog", name: "朧青蛙坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, desc: "Haziel 三轉時裝" }
+    { id: "none", name: "無時裝（原外觀）", wing: "#cccccc", wing2: "#eeeeee", particle: null, cat: "none", desc: "保留原本外觀／芙莉蓮" },
+    { id: "broken-white", name: "白破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "broken-blue", name: "藍破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "broken-gold", name: "金破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "broken-green", name: "綠破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "broken-pink", name: "粉破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "broken-red", name: "紅破損翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-angel", name: "天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-butterfly", name: "蝴蝶翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-demon", name: "惡魔翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-fallen", name: "墮落翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-niflheim", name: "冥界翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-satan", name: "撒旦翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-shaman", name: "薩滿翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-vengeance", name: "復仇翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "wing-vindicated", name: "平反翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Camilla 翅膀" },
+    { id: "rainbow-wings", name: "彩虹翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "iraciz 頭飾" },
+    { id: "flame-scarf-bla", name: "黑火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "iraciz 圍巾" },
+    { id: "flame-scarf-blue", name: "藍火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "iraciz 圍巾" },
+    { id: "flame-scarf-green", name: "綠火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "iraciz 圍巾" },
+    { id: "flame-scarf-pur", name: "紫火焰圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "iraciz 圍巾" },
+    { id: "epic-inu-ears", name: "Epic 犬耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Thanatos Memory" },
+    { id: "epic-neko-ears", name: "Epic 貓耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Thanatos Memory" },
+    { id: "epic-inu-horns", name: "Epic 犬角", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Thanatos Memory" },
+    { id: "epic-neko-horns", name: "Epic 貓角", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Thanatos Memory" },
+    { id: "epic-inu-wings", name: "Epic 犬翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Thanatos Memory" },
+    { id: "epic-neko-wings", name: "Epic 貓翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "Thanatos Memory" },
+    { id: "fox-ears", name: "狐耳", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Unmei" },
+    { id: "fox-tail", name: "狐尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Unmei" },
+    { id: "mononoke-mask", name: "幽靈公主面具", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "Taeko" },
+    { id: "dragon-wings-black", name: "黑龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "dragon-wings-blue", name: "藍龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "dragon-wings-red", name: "紅龍翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "emerald-wings", name: "翡翠翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "lord-angel-wings", name: "大天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "half-angel-wings", name: "半天使翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "half-demon-wings", name: "半惡魔翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "dark-claw-wings", name: "暗爪翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "yinyang-wings", name: "陰陽翼", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "wing", desc: "EL Dragon 合集" },
+    { id: "feather-ring", name: "羽毛光環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "rose-circle", name: "玫瑰花環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "snowflake-ring", name: "雪花環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "butterfly-ring", name: "蝴蝶環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "candy-ring", name: "糖果環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "music-ring", name: "音樂環", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "bunny-hat", name: "兔仔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "leopard-hat", name: "豹紋帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "mouse-hat", name: "老鼠帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "pig-hat", name: "豬仔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "imp-hat", name: "小惡魔帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "harlequin-hat", name: "小丑帽", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "angel-balloon", name: "天使氣球", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "santa-scarf", name: "聖誕圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "pink-scarf", name: "粉紅圍巾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "black-fox-tail", name: "黑狐尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "demoniac-tail", name: "惡魔尾", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "other", desc: "EL Dragon 合集" },
+    { id: "job-archbishop", name: "大主教衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-warlock", name: "咒術士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-sorcerer", name: "元素使衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-wanderer", name: "漫遊者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-ranger", name: "遊俠衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-rune-knight", name: "盧恩騎士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-royal-guard", name: "皇家衛士衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-guillotine-cross", name: "十字切割者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-mechanic", name: "機械工匠衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-shadow-chaser", name: "魅影追蹤者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-sura", name: "修羅衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-star-emperor", name: "星帝衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-soul-reaper", name: "靈魂掠奪者衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-oboro", name: "朧衫", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-royal-guard-griffon", name: "皇家衛士獅鷲坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-royal-guard-lion", name: "皇家衛士獅子坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-ranger-warg", name: "遊俠座狼坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-ranger-ostrich", name: "遊俠鴕鳥坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-wanderer-ostrich", name: "漫遊者鴕鳥坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-mechanic-boar", name: "機械工匠野豬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-genetic-boar", name: "基因學者野豬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-guillotine-cerberus", name: "十字切割者地獄犬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-shadow-cerberus", name: "魅影追蹤者地獄犬坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-archbishop-alpaca", name: "大主教羊駝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-sura-alpaca", name: "修羅羊駝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-warlock-fox", name: "咒術士狐狸坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-sorcerer-fox", name: "元素使狐狸坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-rune-knight-dragon", name: "盧恩騎士飛龍坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-rune-knight-lion", name: "盧恩騎士獅子坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-star-emperor-wolf", name: "星帝坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-soul-reaper-wolf", name: "靈魂掠奪者坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" },
+    { id: "job-oboro-frog", name: "朧青蛙坐騎", wing: "#c8a2ff", wing2: "#ffe6ff", particle: null, cat: "clothing", desc: "Haziel 三轉時裝" }
   ];
-  function current() {
+  function byId(id) {
+    return COSTUMES.filter(function (c) { return c.id === id; })[0] || null;
+  }
+  // Dual-slot state with legacy migration. Unknown/removed ids -> "none".
+  function state() {
+    var st = { clothing: "none", wing: "none" };
     try {
-      var v = localStorage.getItem(KEY) || "none";
-      return COSTUMES.some(function (c) { return c.id === v; }) ? v : "none";
-    } catch (e) { return "none"; }
+      var raw = localStorage.getItem(KEY2);
+      if (raw) {
+        var v = JSON.parse(raw);
+        if (v && typeof v === "object") {
+          var c = byId(v.clothing), w = byId(v.wing);
+          if (c && c.cat !== "wing") st.clothing = c.id;
+          if (w && w.cat === "wing") st.wing = w.id;
+          return st;
+        }
+      }
+      var old = byId(localStorage.getItem(KEY) || "none");
+      if (old && old.cat === "wing") st.wing = old.id;
+      else if (old) st.clothing = old.id;
+    } catch (e) {}
+    return st;
   }
-  function costume() {
-    var id = current();
-    return COSTUMES.filter(function (c) { return c.id === id; })[0];
+  function save(st) {
+    try {
+      localStorage.setItem(KEY2, JSON.stringify(st));
+      // Keep legacy key as primary id (clothing first) for older builds.
+      localStorage.setItem(KEY, st.clothing !== "none" ? st.clothing : st.wing);
+    } catch (e) {}
   }
+  function current() { return state().clothing; }
+  function costume() { return byId(state().clothing); }
 
   // ---------- DOM: costume section inside Stylist NPC window ----------
   var canvas = document.createElement("canvas");
   canvas.id = "costume-fx";
+  // Same format as the 服裝顏色 row: .field labels plus .swatches rows of
+  // .ro-btn.swatch thumbnails (36x36, gap 4, selected = .active blue border),
+  // anchored immediately after the 服裝顏色 field, before #st-note:
+  // 時裝 grid first, 翅膀造型 grid below it. Single selection across both
+  // grids (see header comment); each section has its own selected-name line.
+  var clothingList = COSTUMES.filter(function (c) { return c.cat !== "wing"; })
+    .sort(function (a, b) {
+      var rank = { none: 0, clothing: 1, other: 2 };
+      return rank[a.cat] - rank[b.cat];
+    });
+  var wingList = [{ id: "none", name: "無翅膀", cat: "wing", desc: "除低翅膀", particle: null }]
+    .concat(COSTUMES.filter(function (c) { return c.cat === "wing"; }));
   var section = document.createElement("div");
   section.id = "costume-section";
   section.innerHTML =
-    '<div class="costume-head"><b>時裝造型</b></div>' +
-    '<p class="costume-note">女性角色適用。揀完特效即時生效；角色外觀要重新進入大廳／戰鬥（或切換角色）先會換上。</p>' +
-    '<div class="costume-grid"></div>';
-  function mount() {
-    document.body.appendChild(canvas);
-    var host = document.querySelector("#stylist .form-col");
-    if (host) host.appendChild(section);
-    var grid = section.querySelector(".costume-grid");
-    COSTUMES.forEach(function (c) {
-      var item = document.createElement("button");
-      item.type = "button"; item.className = "costume-item"; item.dataset.id = c.id;
-      var cv;
-      if (c.id === "none") {
-        cv = document.createElement("canvas"); cv.width = 96; cv.height = 96;
-        drawPreview(cv.getContext("2d"), c);
-      } else {
-        cv = document.createElement("img");
-        cv.src = "assets/costume-preview-" + c.id + ".png";
-        cv.alt = c.name; cv.loading = "lazy";
+    '<div class="field">時裝（' + clothingList.length + '款）' +
+    '<div class="swatches costume-grid"></div>' +
+    '<div class="costume-current" data-line="clothing" aria-live="polite"></div></div>' +
+    '<div class="field">翅膀造型（' + (wingList.length - 1) + '款）' +
+    '<div class="swatches costume-grid wing-grid"></div>' +
+    '<div class="costume-current" data-line="wing" aria-live="polite"></div></div>' +
+    '<p class="costume-note">時裝同翅膀造型可以同時著，兩邊分開揀；' +
+    '揀「無時裝」除低時裝，揀「無翅膀」除低翅膀。' +
+    '女性角色適用；角色外觀要重新進入大廳／戰鬥（或切換角色）先會換上。</p>';
+  var gridBuilt = false;
+  function place() {
+    var cloth = document.querySelector("#stylist #st-clothcolors");
+    var clothField = cloth ? cloth.closest(".field") : null;
+    if (clothField && clothField.parentNode) {
+      if (section.parentNode !== clothField.parentNode ||
+          section.previousElementSibling !== clothField) {
+        clothField.parentNode.insertBefore(section, clothField.nextSibling);
       }
-      var label = document.createElement("span");
-      label.innerHTML = "<b></b><small></small>";
-      label.querySelector("b").textContent = c.name;
-      label.querySelector("small").textContent = c.desc;
-      item.appendChild(cv); item.appendChild(label);
-      item.addEventListener("click", function () {
-        try { localStorage.setItem(KEY, c.id); } catch (e) {}
-        refreshSelection(); resetParticles();
+      return;
+    }
+    var host = document.querySelector("#stylist .form-col");
+    if (host && section.parentNode !== host) host.appendChild(section);
+  }
+  function mount() {
+    if (!canvas.parentNode) document.body.appendChild(canvas);
+    place();
+    if (!gridBuilt) {
+      gridBuilt = true;
+      var grids = {
+        clothing: section.querySelector(".costume-grid:not(.wing-grid)"),
+        wing: section.querySelector(".wing-grid")
+      };
+      clothingList.concat(wingList).forEach(function (c) {
+        var item = document.createElement("button");
+        item.type = "button";
+        item.className = "ro-btn swatch costume-item";
+        item.dataset.id = c.id;
+        item.title = c.name + "（" + c.desc + "）";
+        item.setAttribute("aria-label", c.name);
+        var cv;
+        if (c.id === "none") {
+          cv = document.createElement("canvas"); cv.width = 96; cv.height = 96;
+          drawPreview(cv.getContext("2d"), c);
+        } else {
+          cv = document.createElement("img");
+          cv.src = "assets/costume-preview-" + c.id + ".png";
+          cv.alt = ""; cv.loading = "lazy"; cv.decoding = "async";
+        }
+        item.appendChild(cv);
+        item.dataset.slot = c.cat === "wing" ? "wing" : "clothing";
+        item.addEventListener("click", function () {
+          var st = state();
+          st[c.cat === "wing" ? "wing" : "clothing"] = c.id;
+          save(st);
+          refreshSelection(); resetParticles();
+        });
+        grids[c.cat === "wing" ? "wing" : "clothing"].appendChild(item);
       });
-      grid.appendChild(item);
-    });
+    }
     refreshSelection(); resize(); requestAnimationFrame(frame);
+    // Re-anchor (never duplicate) if the stylist window re-renders, and
+    // re-sync the selected thumbnail when it is reopened.
+    var stylist = document.querySelector("#stylist");
+    if (stylist && window.MutationObserver && !mount.observing) {
+      mount.observing = true;
+      var queued = false;
+      new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+          queued = false;
+          place(); refreshSelection();
+        });
+      }).observe(stylist, { childList: true, subtree: true,
+                             attributes: true, attributeFilter: ["class"] });
+    }
   }
   function refreshSelection() {
-    var id = current();
+    var st = state();
+    // Independent slots: one .active border in EACH grid.
     section.querySelectorAll(".costume-item").forEach(function (el) {
-      el.classList.toggle("on", el.dataset.id === id);
+      var on = el.dataset.id === st[el.dataset.slot || "clothing"];
+      el.classList.toggle("on", on);
+      el.classList.toggle("active", on);
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var lines = {
+      clothing: section.querySelector('[data-line="clothing"]'),
+      wing: section.querySelector('[data-line="wing"]')
+    };
+    var c = byId(st.clothing), w = byId(st.wing);
+    var texts = {
+      clothing: "已選：" + (c ? c.name + "（" + c.desc + "）" : "無時裝（原外觀）"),
+      wing: "已選：" + (w ? w.name + "（" + w.desc + "）" : "無翅膀")
+    };
+    ["clothing", "wing"].forEach(function (k) {
+      if (lines[k] && lines[k].textContent !== texts[k]) {
+        lines[k].textContent = texts[k];
+      }
     });
   }
 
@@ -161,8 +270,9 @@
     bg.addColorStop(0, "#eef4ff"); bg.addColorStop(1, "#fff7e8");
     ctx.fillStyle = bg; ctx.fillRect(0, 0, 96, 96);
     if (c.id === "none") {
-      ctx.fillStyle = "#8a93a8"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("原外觀", 48, 52); return;
+      ctx.fillStyle = "#8a93a8"; ctx.font = "bold 46px sans-serif"; ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("無", 48, 50); return;
     }
     var cx = 48, cy = 48;
     // soft shadow
