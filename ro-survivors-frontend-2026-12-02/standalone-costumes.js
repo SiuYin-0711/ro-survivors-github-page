@@ -185,6 +185,9 @@
     var files = headItems.indexOf(c.id) >= 0
       ? ["head.json", "head.png", "head.pal.png"]
       : ["body.json", "body.png", "body.pal.png"];
+    // Decode the sheet itself (not just HTTP cache) via the loader hook,
+    // so the preview swaps instantly on tap instead of blank/lag.
+    try { if (window.__roPreloadCostume) window.__roPreloadCostume(c.id); } catch (e) {}
     files.forEach(function (suffix) {
       try { fetch(base + suffix, { priority: "low" }).catch(function () {}); } catch (e) {}
       if (suffix.endsWith(".png") && !suffix.endsWith(".pal.png")) {
