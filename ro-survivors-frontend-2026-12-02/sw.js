@@ -48,7 +48,7 @@ async function precache() {
 }
 
 self.addEventListener('install', (e) => {
-  // fix19 (1.9.2): shell refresh for mount/job costume original-colour fix.
+  // fix20 (1.9.3): shell refresh for first-click costume preview decode refresh.
   // fix14: take over immediately once precached. Waiting for the page to
   // accept left phones on the old shell indefinitely (announcement fresh
   // from network, game code stale). clients.claim() runs on activate;
